@@ -1,8 +1,9 @@
 """Independently compare teammate exports with the Bronze-derived data product."""
 from collections import Counter
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import json
 import sqlite3
-from build import DB, ROOT, EVIDENCE, export, load_sources, read_csv
+from build import BRONZE, DB, ROOT, EVIDENCE, METRICS, SOURCES, export, load_sources, read_csv
 
 GRAINS={'fact_alert':'alert_id','fact_dispute':'dispute_id','dim_rule':'rule_id','v_workload_by_rule':'rule_id','v_dashboard_summary':None}
 NUMBERS=set('alert_count recorded_minutes analyst_hours total_analyst_hours minutes_per_alert false_positive_pct note_coverage_pct amount minutes_spent score is_false_positive has_note dispute_seq_on_txn disputes_on_txn resolved_late open_overdue_at_snapshot'.split())
@@ -12,6 +13,36 @@ def equivalent(key,a,b):
         try: return Decimal(str(a))==Decimal(str(b))
         except InvalidOperation: return False
     return str(a)==str(b)
+
+def source_counts(alerts, note_ids, month, rule):
+    selected = [a for a in alerts if (month == 'All' or a['alert_dt'][:7] == month)
+                and (rule == 'All' or a['rule_id'] == rule)]
+    return dict(alerts=len(selected),
+                false_positives=sum(a['disposition'] == 'False positive' for a in selected),
+                historical_minutes=sum(int(a['minutes_spent']) for a in selected),
+                alerts_with_notes=sum(a['alert_id'] in note_ids for a in selected))
+
+
+def dashboard_source_check(month, rule):
+    alerts = read_csv(BRONZE / SOURCES['alerts'][0])
+    with (BRONZE / SOURCES['notes'][0]).open(encoding='utf-8-sig') as notes:
+        note_ids = {json.loads(line)['alert_id'] for line in notes if line.strip()}
+    counts = source_counts(alerts, note_ids, month, rule)
+    return {'counts': counts, 'expected': source_metrics(counts)}
+
+
+def source_metrics(counts):
+    n, minutes = counts['alerts'], counts['historical_minutes']
+
+    def tenth(total, divisor):
+        return float((Decimal(total) / divisor).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP))
+
+    return dict(alert_count=n,
+                    total_analyst_hours=tenth(minutes, 60) if n else None,
+                    minutes_per_alert=tenth(minutes, n) if n else None,
+                    false_positive_pct=tenth(100 * counts['false_positives'], n) if n else None,
+                    note_coverage_pct=tenth(100 * counts['alerts_with_notes'], n) if n else None)
+
 
 def audit():
     data,_=load_sources()
@@ -60,14 +91,18 @@ def audit():
     controls=[]
     for month in ['All']+sorted({r['alert_dt'][:7] for r in a}):
         for rule in ['All']+sorted({r['rule_id'] for r in a}):
-            selected=[r for r in a if (month=='All' or r['alert_dt'][:7]==month) and (rule=='All' or r['rule_id']==rule)]
-            if not selected: continue
-            n=len(selected); minutes=sum(int(r['minutes_spent']) for r in selected)
-            raw=[n,sum(r['disposition']=='False positive' for r in selected),minutes,sum(r['alert_id'] in notes_ids for r in selected)]
+            counts=source_counts(a,notes_ids,month,rule)
+            if not counts['alerts']: continue
+            raw=[counts[k] for k in ('alerts','false_positives','historical_minutes','alerts_with_notes')]
             fact=list(db.execute("""SELECT count(*),sum(is_false_positive),sum(minutes_spent),sum(has_note) FROM fact_alert
              WHERE (?='All' OR alert_month=?) AND (?='All' OR rule_id=?)""",(month,month,rule,rule)).fetchone())
             if raw!=fact: raise ValueError(f'Workload control mismatch: {month}, {rule}')
-            controls.append(dict(month=month,rule=rule,alerts=n,false_positives=raw[1],historical_minutes=minutes,alerts_with_notes=raw[3],result='matches Bronze'))
+            dashboard = db.execute(f"""SELECT {METRICS} FROM fact_alert
+                WHERE (?='All' OR alert_month=?) AND (?='All' OR rule_id=?)""",(month,month,rule,rule)).fetchone()
+            for metric,value in source_metrics(counts).items():
+                if dashboard[metric] != value:
+                    raise ValueError(f'Dashboard metric mismatch: {month}, {rule}, {metric}')
+            controls.append(dict(month=month,rule=rule,**counts,result='matches Bronze'))
     export('dashboard_checks.csv',controls,controls[0])
     db.close()
     return result,diffs

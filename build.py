@@ -64,8 +64,11 @@ def table(db,name,schema,rows):
     for row in rows:
         db.execute(f'INSERT INTO {name} VALUES ({",".join("?" for _ in row)})',tuple(row))
 
-METRICS = """count(*) alert_count, round(100.0*avg(is_false_positive),1) false_positive_pct,
- round(sum(minutes_spent)/60.0,1) total_analyst_hours, round(avg(minutes_spent),1) minutes_per_alert,
+# Six whole minutes make one tenth of an hour. Round midpoint ties up before
+# converting to a decimal so SQLite versions agree on cases like 9,141 minutes.
+HOURS_SQL = '((sum(minutes_spent) + 3) / 6) / 10.0'
+METRICS = f"""count(*) alert_count, round(100.0*avg(is_false_positive),1) false_positive_pct,
+ {HOURS_SQL} total_analyst_hours, round(avg(minutes_spent),1) minutes_per_alert,
  round(100.0*avg(has_note),1) note_coverage_pct"""
 
 def stage_exceptions(db,data):
@@ -145,7 +148,7 @@ def populate(db):
     (status='Closed' and resolved_dt>due_dt) resolved_late,(status='Open' and due_dt<'{SNAPSHOT}') open_overdue_at_snapshot FROM silver_disputes;
     CREATE VIEW v_dashboard_summary AS SELECT {METRICS} FROM fact_alert;
     CREATE VIEW v_workload_by_rule AS SELECT rule_id,count(*) alert_count,sum(minutes_spent) recorded_minutes,
-    round(sum(minutes_spent)/60.0,1) analyst_hours,round(avg(minutes_spent),1) minutes_per_alert,
+    {HOURS_SQL} analyst_hours,round(avg(minutes_spent),1) minutes_per_alert,
     round(100.0*avg(is_false_positive),1) false_positive_pct,round(100.0*avg(has_note),1) note_coverage_pct FROM fact_alert GROUP BY rule_id;
     """)
     if db.execute('PRAGMA foreign_key_check').fetchall():

@@ -1,6 +1,7 @@
 import { data } from "../../lib/data";
 import Link from "next/link";
 import Chart from "./chart";
+import SourceCheck from "./source-check";
 import {
   Clock3,
   Files,
@@ -96,6 +97,7 @@ export default async function Dashboard({ searchParams }) {
           </div>
         ))}
       </section>
+      <SourceCheck dashboard={d} />
       <div className="columns">
         <section className="panel">
           <h2>Analyst hours by month</h2>

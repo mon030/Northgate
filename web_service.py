@@ -5,6 +5,7 @@ from contextlib import closing, nullcontext
 from datetime import datetime
 import agent
 import models
+from audit import dashboard_source_check
 from build import METRICS
 from business import scenarios
 
@@ -23,7 +24,8 @@ def dashboard(db,log,args):
     totals.update(observed_minutes_saved=round(sum(pairs)/len(pairs),2) if pairs else None,pilot_pairs=len(pairs))
     by_rule=query('rule_id,'+METRICS,' GROUP BY rule_id ORDER BY sum(minutes_spent) DESC,rule_id')
     by_month=query('alert_month,'+METRICS,' GROUP BY alert_month ORDER BY alert_month')
-    return dict(months=months,rules=rules,month=month,rule=rule,totals=totals,by_rule=by_rule,by_month=by_month)
+    return dict(months=months,rules=rules,month=month,rule=rule,totals=totals,by_rule=by_rule,by_month=by_month,
+                source_check=dashboard_source_check(month,rule))
 
 def run_data(log,key):
     row=log.execute('SELECT * FROM runs WHERE id=?',(int(key),)).fetchone()
