@@ -1,0 +1,22 @@
+{
+  "run_id": 7,
+  "alert": "AL000029",
+  "run_created_utc": "2026-11-26T15:57:12+00:00",
+  "model": "gemini-3.8-flash",
+  "prompt_version": "case-review-1.0",
+  "provider_usage": {
+    "promptTokenCount": 111,
+    "candidatesTokenCount": 37,
+    "totalTokenCount": 348,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 111
+      }
+    ],
+    "thoughtsTokenCount": 200,
+    "serviceTier": "standard"
+  },
+  "reported_api_usd": null,
+  "source_url": "https://northgate-nu.vercel.app/api/run?id=7"
+}

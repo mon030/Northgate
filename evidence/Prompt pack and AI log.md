@@ -20,11 +20,11 @@ This is a record of AI-assisted work in this chat. Automated checks below do not
 | User requested a web app using Next.js, daisyUI and existing npm packages. | Built a Next.js dashboard, case workflow, business case and review history. Used daisyUI, Recharts and Lucide React. | Production build passed. Opened the dashboard and prepared the conflict case through Edge. Resolved a hydration warning caused by an installed browser extension adding body attributes. |
 | User asked which free database fits, including MongoDB. | Compared local SQLite with hosted PostgreSQL and MongoDB Atlas against the outlined relational data model. | Preserved the verified SQLite warehouse and its alert/dispute grains. Porter can develop against the dashboard endpoint and a copy of the same project. |
 
+## Public deployment QA, November 26
+
+The hosted test used fictional AL000029 with permission to send four approved candidate sentences to Gemini. Google returned HTTP 402. Run 1 retained the failure trace and an empty draft. On the same alert, run 2 used Rules only, stopped at Pending, and saved a revision request under Deployment QA. A separate read returned that decision. Neither run supplied manual or assisted pilot timings. The team can demonstrate provider failure handling and show how production review storage survives a later deployment. A later authorized Gemini generation succeeded on the same alert. Run 7 selected the note/channel conflict and requested reconciliation before acceptance. The provider reported 111 input, 37 reply and 200 thinking tokens, 348 total. The response did not report a billed dollar amount. The funding brief prices those tokens and shows the effect of the published January rate change. [Provider usage snapshot](gemini_run_7_usage.json) · [Saved case](https://northgate-nu.vercel.app/cases?run=7)
+
 ## Stakeholder communication
-
-### Public deployment QA, November 26
-
-The hosted test used fictional AL000029 with permission to send four approved candidate sentences to Gemini. Google returned HTTP 402. Run 1 retained the failure trace and an empty draft. On the same alert, run 2 used Rules only, stopped at Pending, and saved a revision request under Deployment QA. A separate read returned that decision. Neither run supplied manual or assisted pilot timings. The team can demonstrate provider failure handling and show how production review storage survives a later deployment. The local model tests remain the evidence for measured generative token usage.
 
 **To the fraud operations manager — pilot funding request**
 

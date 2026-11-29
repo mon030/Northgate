@@ -2,6 +2,23 @@
 
 Northgate is a student capstone using fictional bank data. Porter’s workload dashboard and Tommy’s case-preparation agent share the same alert records. An analyst can open an alert, inspect the agent’s cited evidence, edit a draft and record a decision. The business case asks whether the time saved after human review justifies the build and operating costs.
 
+## Team handoff for December 4
+
+The written business case and seven-minute team pitch are due Friday, December 4. Use the four checks below to finish the team review. The November 29 check covered the published repository, the shared teammate folder and the live app. Each owner can add a dated note here with the file, result or correction they personally verified.
+
+| Owner and components | Evidence ready to use | Owner’s final check |
+| --- | --- | --- |
+| **Romit Saha · Data (3)** | [Architecture](Architecture.pdf), [six-source row reconciliation](evidence/layer_counts.csv), [10 quantified issues](evidence/quality_log.csv), [live recovery examples](https://northgate-nu.vercel.app/quality) | Trace T0000002 from its original local timestamp through quarantine into Silver. Explain why the recovered time keeps its unknown offset. Compare AL000029/line 11, where the conflicting note remains available for review. |
+| **Porter Haldiman · Analytics (4)** | [Workload dashboard](https://northgate-nu.vercel.app/dashboard), [source checks](evidence/dashboard_checks.csv), [teammate reconciliation](evidence/teammate_differences.csv) | Apply R07 and R09 with all months. Expand the source check. Verify 414.7 hours for R07 and 62.6 minutes per alert for R09. If someone uses the old R09 summary, explain how 9,141 minutes rounds to 152.4 hours. |
+| **Tommy Huang · Agent (5)** | [Hosted Gemini case](https://northgate-nu.vercel.app/cases?run=7), [agent test results](evidence/test_results.csv), [checked prompt and AI log](evidence/Prompt%20pack%20and%20AI%20log.md) | On a fresh alert, time manual preparation and the entire assisted review. Record the pair on a genuinely approved run. Bring one specific correction or limitation you saw to rehearsal. A revision request is a valid demo outcome. |
+| **Samuel Rivas · Business case and story (1, 2, 6, 7, 8)** | [Funding brief](Funding%20brief.pdf), [three-scenario cost model](evidence/cost_model.csv), [Gemini usage record](evidence/gemini_run_7_usage.json) | Check the $6,040 build/training ask, $11,713 annual running cost and 2.56-minute break-even. Decide which inputs the team can defend, particularly 75% adoption, 12 manual minutes, five assisted minutes and the $45 loaded hourly rate. Cite any replacement assumptions and recalculate. |
+
+**What the data lead can show.** The six source counts reconcile through publication. The quarantine ledger contains 10,891 treatments for 9,421 distinct source records because a transaction can require two corrections. The 9,376 timestamps and 1,470 deposit classifications were reprocessed. The other 45 treatments preserved note/channel disagreements with an explicit limitation. [Recovery examples](https://northgate-nu.vercel.app/quality)
+
+**What the business lead can claim.** The live dashboard had zero paired timings on November 29. Seven minutes saved and $24,147 in three-year net capacity value are base-case projections. Hosted run 7 used 348 tokens. At the November standard rates its estimated model fee is $0.000972. At the announced January rates and the same tokens and base workload, that projects to $4.70 a year. Page 4 of the brief shows the rates, assumptions and calculation. The local-model scenario on page 2 includes compute, support and human review costs. [Business case](https://northgate-nu.vercel.app/business) · [Google’s API rates](https://ai.google.dev/gemini-api/docs/pricing)
+
+**Finish together.** Each person records their own check and one lesson from doing it. Combine the four segments in the team’s slides and run one timed rehearsal that includes both live demos. Before submission, check the figures in the slides against the written brief and confirm who will submit it. Individual teammate feedback uses actual contributions and is due on the date announced in class.
+
 ## Porter's dashboard handoff
 
 Porter owns Component 4, the dashboard and its source checks. Start with the [live workload dashboard](https://northgate-nu.vercel.app/dashboard). The dashboard works in a browser without setup or an API key.
