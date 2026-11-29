@@ -1,4 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+*.pdf binary
 data/2_Northgate_Bank/bronze/** -text
 data/teammate_exports/*.csv -text
