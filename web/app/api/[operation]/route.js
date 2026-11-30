@@ -7,6 +7,7 @@ const read = new Set([
   "economics",
   "alerts",
   "quality",
+  "case-evidence",
 ]);
 const write = new Set(["prepare", "review", "timing"]);
 async function execute(operation, params) {

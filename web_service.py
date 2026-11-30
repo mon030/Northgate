@@ -27,6 +27,23 @@ def dashboard(db,log,args):
     return dict(months=months,rules=rules,month=month,rule=rule,totals=totals,by_rule=by_rule,by_month=by_month,
                 source_check=dashboard_source_check(month,rule))
 
+def case_evidence(db, alert):
+    c = agent.get_alert_context(db, alert.strip().upper())
+    facts = {key: c[key] for key in (
+        'alert_id', 'alert_dt', 'rule_id', 'txn_id', 'txn_ts_raw', 'ts_convention',
+        'amount', 'amount_direction', 'channel', 'merchant_raw', 'acct_type',
+        'disposition', 'score', 'minutes_spent',
+    )}
+    facts['account_ending'] = c['acct_id'][-4:]
+    rule = db.execute("""
+        SELECT r.description, count(*) AS alerts, round(avg(a.minutes_spent), 1) AS mean_minutes
+        FROM dim_rule r JOIN fact_alert a USING(rule_id)
+        WHERE r.rule_id=? GROUP BY r.rule_id, r.description
+    """, (c['rule_id'],)).fetchone()
+    return dict(facts=facts, rule=dict(rule), notes=agent.get_notes(db, c['alert_id']),
+                disputes=agent.get_linked_disputes(db, c))
+
+
 def run_data(log,key):
     row=log.execute('SELECT * FROM runs WHERE id=?',(int(key),)).fetchone()
     if not row:raise ValueError('Run not found.')
@@ -53,6 +70,7 @@ def execute(op,args,*,warehouse=None,review_log=None):
             examples=[dict(r) for r in db.execute("""SELECT i.source_key,i.issue,i.raw_value,h.after_value,h.rule,h.outcome FROM quarantine_intake i
                 JOIN quarantine_history h USING(source,source_key,issue) WHERE i.source_key IN (SELECT min(source_key) FROM quarantine_intake GROUP BY issue) ORDER BY i.issue""")]
             return dict(summary=summary,examples=examples)
+        if op=='case-evidence':return case_evidence(db,args.get('alert',''))
         if op=='dashboard':return dashboard(db,log,args)
         if op=='economics':return scenarios(db)
         if op=='history':return [dict(r) for r in log.execute('SELECT id,alert,status,created FROM runs ORDER BY id DESC LIMIT 50')]

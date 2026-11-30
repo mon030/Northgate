@@ -49,7 +49,9 @@ python launch.py
 
 The launcher rebuilds the warehouse from the included teaching data on first use, installs the locked web dependencies, and opens the [dashboard](http://127.0.0.1:3301/dashboard). The first npm install needs internet. On a fresh clone, select **Rules only** to try a case immediately. For the offline language-model demo on Windows x64, run `python setup_model.py` once with internet access, then select **Local model**. The installer verifies the downloaded weights and engine archive.
 
-For **AL000029**, choose **Prepare draft** and expand **Tool trace and token usage**. Compare transaction T0000426 with the note on line 11. Use your initials and record a revision request if the evidence is insufficient. The original proposal and the reviewer’s decision are kept in the local review log.
+Open **Case preparation** and enter an alert ID to see its amount, original source label, channel, masked account and historical disposition. Expand the source notes and linked disputes when available. **Rule context** compares the recorded review time with the six-month average for that rule and links to Porter’s filtered dashboard in a new tab. Previewing evidence does not call Gemini or create a draft.
+
+For **AL000029**, expand **Read source notes** and compare line 11 with the channel on transaction T0000426. Choose **Prepare draft** and expand **Tool trace and token usage** to see how the agent handled the discrepancy. Use your initials and record a revision request if the evidence is insufficient. The review log keeps the original proposal and the reviewer’s decision.
 
 ## Configure the agent prompt and Gemini
 

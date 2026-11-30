@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { FileSearch, ShieldCheck } from "lucide-react";
+import { ArrowRightCircle, FileSearch, ShieldCheck } from "lucide-react";
+import CaseEvidence from "./case-evidence";
 const requests = [
   "Prepare a case summary",
   "Review account activity",
@@ -44,8 +45,11 @@ export default function Workspace({ initial, initialAlert, hosted }) {
     }
   }
   const pending = run?.status === "Pending";
+  const selectedAlert = alert.trim().toUpperCase();
+  const nextStep = /^Proposed next step:?[ \t]*\r?\n([\s\S]+)/im.exec(body)?.[1].trim();
   return (
-    <>
+    <div className="case-layout">
+      <div className="case-editor">
       <section className="panel">
         <h2>Gather evidence</h2>
         <form
@@ -67,6 +71,7 @@ export default function Workspace({ initial, initialAlert, hosted }) {
             <input
               className="input"
               value={alert}
+              disabled={busy}
               onChange={(e) => setAlert(e.target.value)}
               required
               pattern="[aA][lL][0-9]{6}"
@@ -125,13 +130,14 @@ export default function Workspace({ initial, initialAlert, hosted }) {
             {busy ? "Working…" : "Prepare draft"}
           </button>
         </form>
+        <a className="case-mobile-link" href="#case-details">View case details</a>
       </section>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      {run ? (
+      {run && run.alert === selectedAlert ? (
         <section className="panel">
           <div className="section-head">
             <div>
@@ -142,6 +148,15 @@ export default function Workspace({ initial, initialAlert, hosted }) {
             </div>
             <span className="pill">{run.status}</span>
           </div>
+          {nextStep && (
+            <section className="next-step" aria-labelledby="next-step-title">
+              <ArrowRightCircle aria-hidden="true" size={21} />
+              <div>
+                <h3 id="next-step-title">Proposed next step</h3>
+                <p>{nextStep}</p>
+              </div>
+            </section>
+          )}
           <label className="sr-only" htmlFor="draft">
             Case note for review
           </label>
@@ -270,14 +285,15 @@ export default function Workspace({ initial, initialAlert, hosted }) {
           <FileSearch size={35} />
           <h2>Evidence and draft</h2>
           <p>
-            Prepare an alert to see the source records, evidence limits and
-            proposed next step.
+            Check the case details, then prepare a draft for review.
           </p>
           <span className="subline">
             <ShieldCheck size={16} /> Analyst approval required
           </span>
         </section>
       )}
-    </>
+      </div>
+      <CaseEvidence key={selectedAlert} alertId={selectedAlert} />
+    </div>
   );
 }

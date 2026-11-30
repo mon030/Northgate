@@ -44,6 +44,12 @@ def get_account_activity(db,context,acct):
 def get_notes(db,alert):
     return [dict(r) for r in db.execute('SELECT line_no,text,evidence_status FROM silver_notes WHERE alert_id=? ORDER BY line_no LIMIT 10',(alert,))]
 
+def get_linked_disputes(db, context):
+    return [dict(row) for row in db.execute(
+        'SELECT dispute_id,reason,status FROM fact_dispute WHERE txn_id=? AND acct_id=? ORDER BY dispute_id',
+        (context['txn_id'], context['acct_id']),
+    )]
+
 def calculate_case_indicators(rows):
     card=[r for r in rows if r['amount_direction']=='spend']
     return len(rows),sum(r['cents'] for r in card)/100,[r['txn_id'] for r in rows]
@@ -82,7 +88,7 @@ def prepare(db,log,alert,request,mode):
             trace+=['get_account_activity → same-account UTC records, seven days through alert transaction, maximum 20','calculate_case_indicators → '+', '.join(refs)]
             detail.append(f"UTC activity sample: {n} record(s), ${total:,.2f} card spend. Includes the anchor when returned. Limit 20, ending at the flagged transaction. Sources: "+', '.join(refs)+'.')
         if 'get_linked_disputes' in plan:
-            ds=[dict(r) for r in db.execute('SELECT dispute_id,reason,status FROM fact_dispute WHERE txn_id=? AND acct_id=? ORDER BY dispute_id',(c['txn_id'],c['acct_id']))]
+            ds=get_linked_disputes(db,c)
             trace.append(f"get_linked_disputes → {len(ds)} separate filings")
             detail.append(f"Linked disputes: {len(ds)}. "+' '.join(f"{r['dispute_id']} ({r['reason']}, {r['status']})." for r in ds))
             if len(ds)>1: limitations.append('Multiple filings concern this transaction. Verify each dispute ID separately.')
