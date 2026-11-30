@@ -1,9 +1,14 @@
 """Read-only evidence tools and separately persisted review decisions."""
 import json
+import base64
+import gzip
 import re
 import sqlite3
+import tempfile
 import time
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from build import DB, ROOT
 import models
 
@@ -34,6 +39,18 @@ def app_log(path=LOG):
     db.execute('PRAGMA foreign_keys=ON')
     ensure_revision_table(db)
     return db
+
+@contextmanager
+def open_review_snapshot(encoded):
+    if not encoded:
+        with closing(app_log(':memory:')) as log:
+            yield log
+        return
+    with tempfile.TemporaryDirectory(prefix='northgate-review-') as folder:
+        path=Path(folder)/'review.sqlite'
+        path.write_bytes(gzip.decompress(base64.b64decode(encoded,validate=True)))
+        with closing(app_log(path)) as log:
+            yield log
 
 def get_alert_context(db,alert):
     if not re.fullmatch(r'AL[0-9]{6}',alert): raise ValueError('Enter an alert ID such as AL000001.')

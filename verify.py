@@ -1,5 +1,7 @@
 """Run acceptance tests against real evidence; synthetic tests use an in-memory copy."""
 import json
+import base64
+import gzip
 import sqlite3
 from unittest.mock import patch
 import agent
@@ -114,12 +116,11 @@ def main():
             parent=agent.prepare(db,old,'AL000002',agent.REQUESTS[0],models.RULES)
             agent.decide(old,parent,'QA fixture','Revision requested','Find supporting evidence.','')
             old.execute('DROP TABLE revisions')
-            snapshot=old.serialize()
-            old.deserialize(snapshot)
-            agent.ensure_revision_table(old)
-            child=agent.start_revision(old,parent)
-            require(run_data(old,child)['draft']==run_data(old,parent)['draft'],'Lost original draft')
-            require(run_data(old,child)['previous']['comment']=='Find supporting evidence.','Lost historical feedback')
+            snapshot=base64.b64encode(gzip.compress(old.serialize())).decode('ascii')
+        with agent.open_review_snapshot(snapshot) as restored:
+            child=agent.start_revision(restored,parent)
+            require(run_data(restored,child)['draft']==run_data(restored,parent)['draft'],'Lost original draft')
+            require(run_data(restored,child)['previous']['comment']=='Find supporting evidence.','Lost historical feedback')
         return 'Restored an old-format snapshot and opened a linked revision from its original draft and feedback.'
     test('Historical review migration','isolated legacy snapshot','Old decisions can re-enter review',legacy_revision)
     def recovery():

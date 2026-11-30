@@ -1,6 +1,7 @@
 """Private Vercel service for the teaching warehouse and governed review operations."""
 import base64
 import gzip
+import logging
 import sqlite3
 import tempfile
 from contextlib import closing
@@ -35,14 +36,19 @@ def warehouse():
 
 @app.post("/operate")
 def operate(payload: dict):
+    try:
+        return run_operation(payload)
+    except sqlite3.Error as exc:
+        logging.error("Review storage failed (%s): %s", getattr(exc, "sqlite_errorname", "SQLite"), exc)
+        raise
+
+
+def run_operation(payload: dict):
     op = payload["op"]
     args = payload.get("args", {})
     if op == "prepare" and (args.get("apiKey") or args.get("mode") not in (models.GEMINI, models.RULES)):
         return {"error": "Choose Gemini API or Rules only. Hosted credentials are configured on the server."}
-    with closing(warehouse()) as db, closing(agent.app_log(":memory:")) as log:
-        if payload.get("state"):
-            log.deserialize(gzip.decompress(base64.b64decode(payload["state"], validate=True)))
-            agent.ensure_revision_table(log)
+    with closing(warehouse()) as db, agent.open_review_snapshot(payload.get("state")) as log:
         changes = log.total_changes
         try:
             result = {"data": execute(op, args, warehouse=db, review_log=log)}
