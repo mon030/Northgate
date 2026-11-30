@@ -1,6 +1,6 @@
 import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 
-const needsHistory = new Set(["dashboard", "history", "run", "prepare", "review", "timing"]);
+const needsHistory = new Set(["dashboard", "history", "review-queue", "run", "prepare", "review", "revise", "timing"]);
 
 export async function hostedData(op, args) {
   const reviewFile = process.env.VERCEL_ENV === "production"

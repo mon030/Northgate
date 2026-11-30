@@ -24,6 +24,10 @@ This is a record of AI-assisted work in this chat. Automated checks below do not
 
 The hosted test used fictional AL000029 with permission to send four approved candidate sentences to Gemini. Google returned HTTP 402. Run 1 retained the failure trace and an empty draft. On the same alert, run 2 used Rules only, stopped at Pending, and saved a revision request under Deployment QA. A separate read returned that decision. Neither run supplied manual or assisted pilot timings. The team can demonstrate provider failure handling and show how production review storage survives a later deployment. A later authorized Gemini generation succeeded on the same alert. Run 7 selected the note/channel conflict and requested reconciliation before acceptance. The provider reported 111 input, 37 reply and 200 thinking tokens, 348 total. The response did not report a billed dollar amount. The funding brief prices those tokens and shows the effect of the published January rate change. [Provider usage snapshot](gemini_run_7_usage.json) · [Saved case](https://northgate-nu.vercel.app/cases?run=7)
 
+## November 30 review workflow
+
+The team asked how to make the app easier to use while meeting the assignment. The AI identified that a reviewer could return a draft but the author had no linked way to address feedback. The change preserves returned edits, displays the reviewer’s instructions and links each revision to the original evidence. Verification used two rounds on fictional AL000029, a retry, an approval attempt without a conflict explanation and a restored older review snapshot. Both new acceptance tests passed. These QA exercises contributed no timing pairs or student reflections.
+
 ## Stakeholder communication
 
 **To the fraud operations manager — pilot funding request**

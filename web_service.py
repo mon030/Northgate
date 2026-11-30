@@ -51,7 +51,40 @@ def run_data(log,key):
     for key,table in [('decision','decisions'),('timing','pilot')]:
         item=log.execute(f'SELECT * FROM {table} WHERE run_id=?',(run['id'],)).fetchone()
         run[key]=dict(item) if item else None
+    previous=log.execute("""SELECT v.parent_id, v.source_id, d.reviewer, d.comment,
+        instr(s.draft,'[channel conflict]')>0 AS original_conflict
+        FROM revisions v JOIN decisions d ON d.run_id=v.parent_id
+        JOIN runs s ON s.id=v.source_id WHERE v.child_id=?""",(run['id'],)).fetchone()
+    returned=log.execute('SELECT child_id,returned_text FROM revisions WHERE parent_id=?',(run['id'],)).fetchone()
+    run['previous']=dict(previous) if previous else None
+    run['needs_conflict_comment']=bool(previous['original_conflict'] if previous else '[channel conflict]' in run['draft'])
+    run['returned']=dict(returned) if returned else None
     return run
+
+def review_queue(log, args):
+    filters = {
+        'All runs': '1',
+        'Pending review': "r.status='Pending'",
+        'Needs revision': "r.status='Revision requested' AND v.child_id IS NULL",
+        'Approved': "r.status='Approved'",
+    }
+    view = args.get('view', 'All runs')
+    if view not in filters:
+        view = 'All runs'
+    term = str(args.get('q', '')).strip().upper()[:40]
+    where = """ FROM runs r LEFT JOIN revisions v ON v.parent_id=r.id
+        WHERE (instr(r.alert,?) OR cast(r.id AS text)=? OR ?='') AND """ + filters[view]
+    params = (term, term.lstrip('#'), term)
+    total = log.execute('SELECT count(*)' + where, params).fetchone()[0]
+    pages = max(1, (total+19)//20)
+    try:
+        page = min(pages, max(1, int(args.get('page', 1))))
+    except (ValueError, TypeError):
+        page = 1
+    rows = log.execute('SELECT r.id,r.alert,r.created,r.status,v.child_id' + where +
+                       ' ORDER BY r.id DESC LIMIT 20 OFFSET ?', (*params, (page-1)*20))
+    return dict(items=[dict(row) for row in rows], views=list(filters), view=view,
+                total=total, page=page, pages=pages, q=term)
 
 def execute(op,args,*,warehouse=None,review_log=None):
     with (nullcontext(warehouse) if warehouse is not None else closing(agent.connect_data())) as db, (nullcontext(review_log) if review_log is not None else closing(agent.app_log())) as log:
@@ -74,7 +107,9 @@ def execute(op,args,*,warehouse=None,review_log=None):
         if op=='dashboard':return dashboard(db,log,args)
         if op=='economics':return scenarios(db)
         if op=='history':return [dict(r) for r in log.execute('SELECT id,alert,status,created FROM runs ORDER BY id DESC LIMIT 50')]
+        if op=='review-queue':return review_queue(log,args)
         if op=='run':return run_data(log,args['id'])
+        if op=='revise':return run_data(log,agent.start_revision(log,int(args['id'])))
         if op=='prepare':
             mode=args.get('mode',models.LOCAL)
             if mode==models.GEMINI:

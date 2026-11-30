@@ -64,6 +64,9 @@ export default function CaseEvidence({ alertId }) {
           <dt>Alert date</dt><dd>{facts.alert_dt}</dd>
           <dt>Historical disposition</dt><dd>{facts.disposition}</dd>
         </dl>
+        <Link className="case-dashboard-link" href={"/history?q=" + facts.alert_id} target="_blank" rel="noopener noreferrer">
+          View reviews for this alert <span className="sr-only">(opens in a new tab)</span><ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
       </section>
 
       <section className="panel">

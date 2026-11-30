@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowRightCircle, FileSearch, ShieldCheck } from "lucide-react";
 import CaseEvidence from "./case-evidence";
 const requests = [
@@ -7,13 +8,18 @@ const requests = [
   "Review account activity",
   "Check linked disputes",
 ];
+function reviewText(run) {
+  if (!run) return "";
+  if (run.status === "Approved") return run.decision.final_text;
+  return run.returned?.returned_text ?? run.draft;
+}
 export default function Workspace({ initial, initialAlert, hosted }) {
   const [run, setRun] = useState(initial),
     [alert, setAlert] = useState(initial?.alert || initialAlert),
     [intent, setIntent] = useState(initial?.request || requests[0]),
     [mode, setMode] = useState(hosted ? "Rules only" : "Local model");
   const [body, setBody] = useState(
-      initial?.decision?.final_text || initial?.draft || "",
+      reviewText(initial),
     ),
     [note, setNote] = useState(""),
     [who, setWho] = useState(""),
@@ -33,8 +39,9 @@ export default function Workspace({ initial, initialAlert, hosted }) {
       const value = await res.json();
       if (!res.ok) throw new Error(value.error || "Request failed");
       setRun(value);
-      setBody(value.decision?.final_text || value.draft);
-      if (op === "prepare") {
+      setBody(reviewText(value));
+      if (op === "prepare" || op === "revise") {
+        window.history.replaceState(null, "", "/cases?run=" + value.id);
         setNote("");
         setWho("");
       }
@@ -148,6 +155,14 @@ export default function Workspace({ initial, initialAlert, hosted }) {
             </div>
             <span className="pill">{run.status}</span>
           </div>
+          {run.previous && (
+            <section className="case-notice attention" aria-label="Requested changes">
+              <strong>Requested changes from {run.previous.reviewer}</strong>
+              <p>{run.previous.comment}</p>
+              <Link className="textlink" href={"/cases?run=" + run.previous.parent_id}>View prior review #{run.previous.parent_id}</Link>
+              {run.previous.parent_id !== run.previous.source_id && <> · <Link className="textlink" href={"/cases?run=" + run.previous.source_id}>Original evidence trace</Link></>}
+            </section>
+          )}
           {nextStep && (
             <section className="next-step" aria-labelledby="next-step-title">
               <ArrowRightCircle aria-hidden="true" size={21} />
@@ -174,13 +189,19 @@ export default function Workspace({ initial, initialAlert, hosted }) {
                 <li key={i}>{x}</li>
               ))}
             </ol>
-            <p>
+            {run.previous ? <p>Human revision · 0 model tokens</p> : <p>
               {run.usage.model || run.usage.provider} ·{" "}
               {run.usage.input ?? "Unknown"} input /{" "}
               {run.usage.output ?? "unknown"} output tokens ·{" "}
               {run.elapsed.toFixed(2)} seconds
-            </p>
+            </p>}
           </details>
+          {run.decision && body !== run.draft && (
+            <details>
+              <summary>Compare with the draft as submitted</summary>
+              <p className="whitespace-pre-wrap">{run.draft}</p>
+            </details>
+          )}
           {pending && (
             <form
               className="controls"
@@ -212,7 +233,9 @@ export default function Workspace({ initial, initialAlert, hosted }) {
                   className="input"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
+                  aria-describedby={run.needs_conflict_comment ? "conflict-instructions" : undefined}
                 />
+                {run.needs_conflict_comment && <small id="conflict-instructions">For approval, explain how you handled the note and transaction conflict.</small>}
               </label>
               <button
                 disabled={busy}
@@ -231,10 +254,13 @@ export default function Workspace({ initial, initialAlert, hosted }) {
             </form>
           )}
           {run.decision && (
-            <p>
-              Reviewed by <b>{run.decision.reviewer}</b> ·{" "}
-              {run.decision.comment || run.decision.decision}
-            </p>
+            <div className={run.status === "Revision requested" ? "case-notice attention" : "case-notice"}>
+              <strong>{run.decision.decision} by {run.decision.reviewer}</strong>
+              {run.decision.comment && <p>{run.decision.comment}</p>}
+              {run.status === "Revision requested" && (run.returned?.child_id
+                ? <Link className="btn btn-sm mt-2" href={"/cases?run=" + run.returned.child_id}>Open revised draft #{run.returned.child_id}</Link>
+                : <button className="btn btn-sm mt-2" disabled={busy} onClick={() => action("revise", { id: run.id })}>Start revised draft</button>)}
+            </div>
           )}
           {run.status === "Approved" && !run.timing && (
             <details>

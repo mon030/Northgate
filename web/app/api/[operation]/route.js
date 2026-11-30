@@ -9,7 +9,7 @@ const read = new Set([
   "quality",
   "case-evidence",
 ]);
-const write = new Set(["prepare", "review", "timing"]);
+const write = new Set(["prepare", "review", "revise", "timing"]);
 async function execute(operation, params) {
   try {
     return Response.json(await data(operation, params), {

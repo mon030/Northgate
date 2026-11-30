@@ -11,6 +11,14 @@ REQUESTS=('Prepare a case summary','Review account activity','Check linked dispu
 LOG=ROOT/'reviews.db'
 def clock(): return datetime.now(timezone.utc).isoformat(timespec='seconds')
 
+def ensure_revision_table(log):
+    log.execute("""CREATE TABLE IF NOT EXISTS revisions(
+        parent_id INTEGER PRIMARY KEY REFERENCES runs(id),
+        source_id INTEGER NOT NULL REFERENCES runs(id),
+        returned_text TEXT,
+        child_id INTEGER UNIQUE REFERENCES runs(id)
+    )""")
+
 def connect_data(path=DB):
     db=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)
     db.row_factory=sqlite3.Row
@@ -24,6 +32,7 @@ def app_log(path=LOG):
     CREATE TABLE IF NOT EXISTS pilot(run_id integer primary key references decisions, manual real check(manual>0), assisted real check(assisted>0));
     """)
     db.execute('PRAGMA foreign_keys=ON')
+    ensure_revision_table(db)
     return db
 
 def get_alert_context(db,alert):
@@ -115,7 +124,10 @@ def decide(log,run,reviewer,decision,comment,final_text):
     if decision=='Revision requested' and not comment: raise ValueError('Record the revision the author needs to make.')
     if decision=='Approved' and not final_text: raise ValueError('An approved note needs text.')
     with log:
-        original=log.execute('SELECT status,draft FROM runs WHERE id=?',(run,)).fetchone()
+        original=log.execute("""SELECT r.status, coalesce(s.draft,r.draft) AS draft,
+            coalesce(v.source_id,r.id) AS source_id
+            FROM runs r LEFT JOIN revisions v ON v.child_id=r.id
+            LEFT JOIN runs s ON s.id=v.source_id WHERE r.id=?""",(run,)).fetchone()
         if not original or original['status']!='Pending':
             raise ValueError('Only a pending draft can receive a decision.')
         if decision=='Approved' and '[channel conflict]' in original['draft'] and not comment:
@@ -123,6 +135,29 @@ def decide(log,run,reviewer,decision,comment,final_text):
         changed=log.execute("UPDATE runs SET status=? WHERE id=? AND status='Pending'",(decision,run))
         if changed.rowcount!=1: raise ValueError('Only a pending draft can receive a decision.')
         log.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)',(run,reviewer,decision,comment,final_text if decision=='Approved' else '',clock()))
+        if decision=='Revision requested':
+            log.execute('INSERT INTO revisions(parent_id,source_id,returned_text) VALUES(?,?,?)',
+                        (run,original['source_id'],final_text))
+
+def start_revision(log, parent_id):
+    with log:
+        log.execute('BEGIN IMMEDIATE')
+        parent=log.execute("""SELECT r.*, v.child_id, v.returned_text FROM runs r
+            LEFT JOIN revisions v ON v.parent_id=r.id WHERE r.id=?""",(parent_id,)).fetchone()
+        if not parent or parent['status']!='Revision requested':
+            raise ValueError('A reviewer must request changes before a revision can start.')
+        if parent['child_id'] is not None:
+            return parent['child_id']
+        # Older decisions have feedback but no saved copy of the returned text.
+        log.execute('INSERT OR IGNORE INTO revisions(parent_id,source_id) VALUES(?,?)',(parent_id,parent_id))
+        trace=[f"Review feedback and source evidence from run {parent_id}", "Human revision opened for review"]
+        usage={'provider':'Human revision','input':0,'output':0}
+        key=log.execute("""INSERT INTO runs(alert,request,created,status,draft,trace,usage,elapsed)
+            VALUES(?,?,?,'Pending',?,?,?,0)""",
+            (parent['alert'],parent['request'],clock(),parent['returned_text'] if parent['returned_text'] is not None else parent['draft'],
+             json.dumps(trace),json.dumps(usage))).lastrowid
+        log.execute('UPDATE revisions SET child_id=? WHERE parent_id=?',(key,parent_id))
+        return key
 
 def record_timing(log,run,manual,assisted):
     if not(0<manual<=1440 and 0<assisted<=1440): raise ValueError('Enter both measured durations in minutes, between 0 and 1,440.')

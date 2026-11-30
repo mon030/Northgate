@@ -91,7 +91,7 @@ In **Vercel → northgate → Settings → Environment Variables**, change `NORT
 
 **Materials for the live presentation.** The browser-based [team presentation](http://127.0.0.1:3301/pitch) has six slides with a timed speaker handoff and links to the live demo. The team creates its final presentation together. The local PDF exports include an offline deck, a funding brief covering all eight components and appendices, and a one-page architecture. Edit the deck content in web/app/pitch/slides.json. Run report.py with ReportLab and pypdf installed to regenerate the PDFs.
 
-**QA evidence.** All 20 agent tests and 12 web checks passed. The web check performed one approval and one revision under the reviewer name QA demo. Neither created a human pilot observation. Run web_check.py only for a fresh QA exercise with the site running, since it adds labeled QA runs to review history.
+**QA evidence.** All 22 agent tests passed, including two tests of the revision workflow. The 12 previously recorded web checks include one approval and one revision under the reviewer name QA demo. Neither created a human pilot observation. Run web_check.py only for a fresh QA exercise with the site running, since it adds labeled QA runs to review history.
 
 The December 4 team deliverables are the seven-minute pitch with a live dashboard and agent demo, and the written case covering all eight components with appendices. The rubric splits the Part 2 evaluation evenly across business case, data and analytics, agent build, and communication. Tommy owns the working agent, approved tools, prompts, guardrails, at least ten tests with outcomes, and the demo. The attached funding brief and architecture are inputs to the team's final submission. The individual teammate feedback is due on the date announced in class.
 
@@ -105,6 +105,12 @@ The December 4 team deliverables are the seven-minute pitch with a live dashboar
 | 6 Industry fit | Samuel adapts the workflow assessment in Funding brief.pdf to the class industry map. |
 | 7 Governance and unit cost | Review decisions and tool/model traces live in reviews.db. Ten real local-model usage records are in evidence/local_token_runs.csv. |
 | 8 ROI | Samuel reviews business.py and evidence/cost_model.csv. Pilot time, adoption and pay rates are assumptions until the team measures or validates them. |
+
+## Following a revision
+
+In [Review history](https://northgate-nu.vercel.app/history?view=Needs+revision), choose **Needs revision** to find returned work, or search an alert ID or run number. Open the review and select **Start revised draft**. The new pending run carries the reviewer’s instructions and returned text. Older reviews use the original draft when only the feedback was saved.
+
+Edit the note, cite the evidence you checked and submit a human decision. Each version links to its prior review. The original agent trace and usage stay on the first run. Opening a human revision uses zero model tokens. Use an actual approved case and measured manual and assisted durations when recording pilot evidence.
 
 ## Rebuild and verify
 

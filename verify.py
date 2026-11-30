@@ -86,6 +86,42 @@ def main():
         agent.decide(log,k,'QA fixture','Revision requested','Check the channel','')
         return reject(lambda:agent.record_timing(log,k,10,4),'approved case')
     test('Revision and pilot gate','isolated review log','Revised case cannot be counted as completed',revision)
+    def revision_chain():
+        from web_service import review_queue, run_data
+        parent=agent.prepare(db,log,'AL000029',agent.REQUESTS[0],models.RULES)
+        reject(lambda:agent.start_revision(log,parent),'request changes')
+        agent.decide(log,parent,'QA fixture','Revision requested','Verify note line 11.','Working correction')
+        def needs_revision():
+            return review_queue(log,{'view':'Needs revision','q':f'#{parent}'})['total']
+        require(needs_revision()==1,'Missing from revision queue')
+        child=agent.start_revision(log,parent)
+        require(agent.start_revision(log,parent)==child and needs_revision()==0,'Duplicate or stale handoff')
+        first=run_data(log,child)
+        require(first['draft']=='Working correction' and first['previous']['comment']=='Verify note line 11.','Lost handoff')
+        require(first['usage']['input']==first['usage']['output']==0,'Unexpected revision tokens')
+        agent.decide(log,child,'QA fixture','Revision requested','Cite the transaction.','Second correction')
+        last=agent.start_revision(log,child)
+        reject(lambda:agent.decide(log,last,'QA fixture','Approved','','Checked note'),'conflicting note')
+        agent.decide(log,last,'QA fixture','Approved','Card verified against T0000426.','Checked note')
+        final=run_data(log,last)
+        require(final['previous']['source_id']==parent and final['decision']['final_text']=='Checked note','Lost audit trail')
+        require(run_data(log,parent)['status']=='Revision requested' and final['timing'] is None,'Wrong decision or pilot status')
+        return 'Two rounds kept feedback, edits, original evidence and the conflict gate. Retry returned one child. No pilot pair.'
+    test('Revision handoff and audit trail','AL000029 / isolated review log','Linked versions and explicit human approval',revision_chain)
+    def legacy_revision():
+        from web_service import run_data
+        with agent.app_log(':memory:') as old:
+            parent=agent.prepare(db,old,'AL000002',agent.REQUESTS[0],models.RULES)
+            agent.decide(old,parent,'QA fixture','Revision requested','Find supporting evidence.','')
+            old.execute('DROP TABLE revisions')
+            snapshot=old.serialize()
+            old.deserialize(snapshot)
+            agent.ensure_revision_table(old)
+            child=agent.start_revision(old,parent)
+            require(run_data(old,child)['draft']==run_data(old,parent)['draft'],'Lost original draft')
+            require(run_data(old,child)['previous']['comment']=='Find supporting evidence.','Lost historical feedback')
+        return 'Restored an old-format snapshot and opened a linked revision from its original draft and feedback.'
+    test('Historical review migration','isolated legacy snapshot','Old decisions can re-enter review',legacy_revision)
     def recovery():
         q=db.execute("SELECT count(*) FROM quarantine_history WHERE issue='timestamp format'").fetchone()[0]
         require(q==9376,'Unexpected recovery count')

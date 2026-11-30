@@ -42,6 +42,7 @@ def operate(payload: dict):
     with closing(warehouse()) as db, closing(agent.app_log(":memory:")) as log:
         if payload.get("state"):
             log.deserialize(gzip.decompress(base64.b64decode(payload["state"], validate=True)))
+            agent.ensure_revision_table(log)
         changes = log.total_changes
         try:
             result = {"data": execute(op, args, warehouse=db, review_log=log)}

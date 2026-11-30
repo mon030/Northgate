@@ -19,3 +19,5 @@ Tool outage,isolated fixture,No partial note published,Failure logged with empty
 Edited note and double approval,isolated review log,Named decision exactly once,Blocked as expected: Only a pending draft can receive a decision.,PASS
 Revision and pilot gate,isolated review log,Revised case cannot be counted as completed,Blocked as expected: Pilot measurements require an approved case.,PASS
 Timestamp parser regression,Bronze local feed,Replay every non-ISO local clock,9376 normalized local timestamps retained without an assumed offset.,PASS
+Revision handoff and audit trail,AL000029 / isolated review log,Linked versions and explicit human approval,"Two rounds kept feedback, edits, original evidence and the conflict gate. Retry returned one child. No pilot pair.",PASS
+Historical review migration,isolated legacy snapshot,Old decisions can re-enter review,Restored an old-format snapshot and opened a linked revision from its original draft and feedback.,PASS
