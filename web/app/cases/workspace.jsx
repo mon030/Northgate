@@ -158,7 +158,7 @@ export default function Workspace({ initial, initialAlert, hosted }) {
           {run.previous && (
             <section className="case-notice attention" aria-label="Requested changes">
               <strong>Requested changes from {run.previous.reviewer}</strong>
-              <p>{run.previous.comment}</p>
+              <p className="whitespace-pre-wrap wrap-anywhere">{run.previous.comment}</p>
               <Link className="textlink" href={"/cases?run=" + run.previous.parent_id}>View prior review #{run.previous.parent_id}</Link>
               {run.previous.parent_id !== run.previous.source_id && <> · <Link className="textlink" href={"/cases?run=" + run.previous.source_id}>Original evidence trace</Link></>}
             </section>
@@ -217,6 +217,18 @@ export default function Workspace({ initial, initialAlert, hosted }) {
                 });
               }}
             >
+              <div className="grid w-full min-w-0 gap-1">
+                <label htmlFor="review-comment">Review comment</label>
+                <textarea
+                  id="review-comment"
+                  className="textarea w-full min-h-32 resize-y"
+                  rows={5}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  aria-describedby={run.needs_conflict_comment ? "conflict-instructions" : undefined}
+                />
+                {run.needs_conflict_comment && <small id="conflict-instructions">For approval, explain how you handled the note and transaction conflict.</small>}
+              </div>
               <label>
                 Reviewer initials
                 <input
@@ -226,16 +238,6 @@ export default function Workspace({ initial, initialAlert, hosted }) {
                   value={who}
                   onChange={(e) => setWho(e.target.value)}
                 />
-              </label>
-              <label className="grow">
-                Review comment
-                <input
-                  className="input"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  aria-describedby={run.needs_conflict_comment ? "conflict-instructions" : undefined}
-                />
-                {run.needs_conflict_comment && <small id="conflict-instructions">For approval, explain how you handled the note and transaction conflict.</small>}
               </label>
               <button
                 disabled={busy}
@@ -256,7 +258,7 @@ export default function Workspace({ initial, initialAlert, hosted }) {
           {run.decision && (
             <div className={run.status === "Revision requested" ? "case-notice attention" : "case-notice"}>
               <strong>{run.decision.decision} by {run.decision.reviewer}</strong>
-              {run.decision.comment && <p>{run.decision.comment}</p>}
+              {run.decision.comment && <p className="whitespace-pre-wrap wrap-anywhere">{run.decision.comment}</p>}
               {run.status === "Revision requested" && (run.returned?.child_id
                 ? <Link className="btn btn-sm mt-2" href={"/cases?run=" + run.returned.child_id}>Open revised draft #{run.returned.child_id}</Link>
                 : <button className="btn btn-sm mt-2" disabled={busy} onClick={() => action("revise", { id: run.id })}>Start revised draft</button>)}
