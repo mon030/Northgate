@@ -89,7 +89,7 @@ In **Vercel → northgate → Settings → Environment Variables**, change `NORT
 
 **Finding another case.** Open [Browse alerts](http://127.0.0.1:3301/alerts) to search all 1,613 alert IDs by alert, transaction, rule or evidence type. Try AL000002 for missing notes, AL000001 for local time, or AL000071 with the “Check linked disputes” request. Use [Data quality](http://127.0.0.1:3301/quality) to trace actual intake and reprocessing records.
 
-**Materials for the live presentation.** The browser-based [team presentation](http://127.0.0.1:3301/pitch) has six slides with a timed speaker handoff and links to the live demo. The team creates its final presentation together. The local PDF exports include an offline deck, a funding brief covering all eight components and appendices, and a one-page architecture. Edit the deck content in web/app/pitch/slides.json. Run report.py with ReportLab and pypdf installed to regenerate the PDFs.
+**Materials for the live presentation.** The team prepares its PowerPoint separately and opens the workload dashboard and case workspace for the live demos. The repository includes an [offline reference deck](Team%20presentation.pdf), a [funding brief](Funding%20brief.pdf) and a [one-page architecture diagram](Architecture.pdf).
 
 **QA evidence.** All 22 agent tests passed, including two tests of the revision workflow. The 12 previously recorded web checks include one approval and one revision under the reviewer name QA demo. Neither created a human pilot observation. Run web_check.py only for a fresh QA exercise with the site running, since it adds labeled QA runs to review history.
 

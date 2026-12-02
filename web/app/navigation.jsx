@@ -10,7 +10,6 @@ import {
   Database,
   ListFilter,
   ClipboardCheck,
-  Presentation,
 } from "lucide-react";
 const items = [
   ["/dashboard", "Workload", LayoutDashboard],
@@ -19,7 +18,6 @@ const items = [
   ["/quality", "Data quality", ClipboardCheck],
   ["/business", "Business case", Calculator],
   ["/history", "Review history", History],
-  ["/pitch", "Team presentation", Presentation],
 ];
 export default function Navigation() {
   const path = usePathname();
